@@ -8,15 +8,29 @@
 import Foundation
 
 final class ColdFusionService {
-    
+    //Helper method to start ColdFusion
     func start(_ runtime: ColdFusionRuntime) async throws {
-        try await runScript(at: runtime.startScript)
+        switch runtime.version {
+        case .cf2023:
+            try await runShortcut(named: "Start ColdFusion 2023 Server")
+        case .cf2025:
+            try await runScript(at: runtime.startScript)
+        case .unknown:
+            break
+        }
     }
-    
+    //Helper method to stop ColdFusion
     func stop(_ runtime: ColdFusionRuntime) async throws {
-        try await runScript(at: runtime.stopScript)
+        switch runtime.version {
+        case .cf2023:
+            try await runShortcut(named: "Stop ColdFusion 2023 Server")
+        case .cf2025:
+            try await runScript(at: runtime.stopScript)
+        case .unknown:
+            break
+        }
     }
-    
+    //Helper method to switch ColdFusion versions
     func switchTo(_ runtime: ColdFusionRuntime) async throws -> ColdFusionStatus {
         let currentVersion = detectRunningVersion()
         if currentVersion == runtime.version {
@@ -33,7 +47,7 @@ final class ColdFusionService {
         try await start(runtime)
         return await getStatus()
     }
-
+    //Helper method to detect running ColdFusion version...
     func detectRunningVersion() -> ColdFusionVersion {
         let process = Process()
         let pipe = Pipe()
@@ -60,7 +74,6 @@ final class ColdFusionService {
             return .unknown
         }
     }
-
     //Helper method to check health of ColdFusion
     func checkHealth() async -> (state: ColdFusionState, httpStatusCode: Int?) {
         guard let url = URL(string: "http://localhost:8500/") else {
@@ -69,10 +82,8 @@ final class ColdFusionService {
         var request = URLRequest(url: url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 5
-
         do {
             let (_, response) = try await URLSession.shared.data(for: request)
-
             guard let httpResponse = response as? HTTPURLResponse else {
                 return (.error, nil)
             }
@@ -85,19 +96,35 @@ final class ColdFusionService {
             return (.stopped, nil)
         }
     }
-    
     //Helper method to get ColdFusion's status
     func getStatus() async -> ColdFusionStatus {
         let version = detectRunningVersion()
         let health = await checkHealth()
-
         return ColdFusionStatus(
             version: version,
             state: health.state,
             httpStatusCode: health.httpStatusCode
         )
     }
-    
+    //Helper Method to run macOS shortcuts...
+    private func runShortcut(named name: String) async throws {
+        try await Task.detached {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/shortcuts")
+            process.arguments = ["run", name]
+            process.standardOutput = FileHandle.standardOutput
+            process.standardError = FileHandle.standardError
+            try process.run()
+            process.waitUntilExit()
+            guard process.terminationStatus == 0 else {
+                throw ColdFusionServiceError.scriptFailed(
+                    path: name,
+                    output: "Shortcut exited with status \(process.terminationStatus)"
+                )
+            }
+        }.value
+    }
+    //Helper method to run CLI scripts
     private func runScript(at path: String) async throws {
         try await Task.detached {
             let process = Process()
