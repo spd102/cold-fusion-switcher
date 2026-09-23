@@ -101,22 +101,18 @@ final class ColdFusionService {
     private func runScript(at path: String) async throws {
         try await Task.detached {
             let process = Process()
-            let pipe = Pipe()
             process.executableURL = URL(fileURLWithPath: "/bin/sh")
             process.arguments = [path]
-            process.standardOutput = pipe
-            process.standardError = pipe
+            process.standardOutput = FileHandle.standardOutput
+            process.standardError = FileHandle.standardError
             try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
-            let output = String(data: data, encoding: .utf8) ?? ""
             guard process.terminationStatus == 0 else {
-                throw ColdFusionServiceError.scriptFailed(path: path, output: output)
-            }
-            if !output.isEmpty {
-                print(output)
+                throw ColdFusionServiceError.scriptFailed(
+                    path: path,
+                    output: "Script exited with status \(process.terminationStatus)"
+                )
             }
         }.value
     }
-
 }

@@ -30,22 +30,50 @@ struct ContentView: View {
             Button("Refresh Status") {
                 refreshStatus()
             }
-            Button("Switch to ColdFusion 2025") {
-                Task {
-                    do {
-                        status = try await coldFusionService.switchTo(.cf2025)
-                    } catch {
-                        print("Failed to switch to ColdFusion 2025: \(error)")
+            if status.version == .unknown {
+                Button("Start ColdFusion 2023") {
+                    Task {
+                        do {
+                            try await coldFusionService.start(.cf2023)
+                            await loadStatus()
+                        } catch {
+                            print("Failed to start ColdFusion 2023: \(error)")
+                        }
+                    }
+                }
+                Button("Start ColdFusion 2025") {
+                    Task {
+                        do {
+                            try await coldFusionService.start(.cf2025)
+                            await loadStatus()
+                        } catch {
+                            print("Failed to start ColdFusion 2025: \(error)")
+                        }
                     }
                 }
             }
-            Button("Stop ColdFusion 2025") {
-                Task {
-                    do {
-                        try await coldFusionService.stop(.cf2025)
-                        await loadStatus()
-                    } catch {
-                        print("Failed to stop ColdFusion 2025: \(error)")
+            if status.version == .cf2023 || status.version == .cf2025 {
+                let targetRuntime: ColdFusionRuntime = status.version == .cf2023 ? .cf2025 : .cf2023
+                Button("Switch to \(targetRuntime.version.rawValue)") {
+                    Task {
+                        do {
+                            status = try await coldFusionService.switchTo(targetRuntime)
+                        } catch {
+                            print("Failed to switch to \(targetRuntime.version.rawValue): \(error)")
+                        }
+                    }
+                }
+            }
+            if status.version == .cf2023 || status.version == .cf2025 {
+                Button("Stop \(status.version.rawValue)") {
+                    Task {
+                        do {
+                            let runtime: ColdFusionRuntime = status.version == .cf2023 ? .cf2023 : .cf2025
+                            try await coldFusionService.stop(runtime)
+                            await loadStatus()
+                        } catch {
+                            print("Failed to stop \(status.version.rawValue): \(error)")
+                        }
                     }
                 }
             }
