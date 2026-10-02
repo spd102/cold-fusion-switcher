@@ -1,11 +1,15 @@
-# ColdFusion 2023 Shortcuts
+# ColdFusion Runtime Shortcuts
 
 ColdFusion Switcher uses macOS Shortcuts to perform privileged
-ColdFusion 2023 start and stop operations.
+ColdFusion start and stop operations.
+
+The application currently supports ColdFusion 2023 and ColdFusion 2025.
 
 ## Required Shortcuts
 
-### Start ColdFusion 2023 Server
+### ColdFusion 2023
+
+#### Start ColdFusion 2023 Server
 
 Run Shell Script:
 
@@ -13,9 +17,10 @@ Run Shell Script:
 
 Configuration:
 
+- Shell: zsh
 - Run as Administrator: Enabled
 
-### Stop ColdFusion 2023 Server
+#### Stop ColdFusion 2023 Server
 
 Run Shell Script:
 
@@ -23,6 +28,31 @@ Run Shell Script:
 
 Configuration:
 
+- Shell: zsh
+- Run as Administrator: Enabled
+
+### ColdFusion 2025
+
+#### Start ColdFusion 2025 Server
+
+Run Shell Script:
+
+    cd /Applications/ColdFusion2025/cfusion/bin && ./coldfusion start
+
+Configuration:
+
+- Shell: zsh
+- Run as Administrator: Enabled
+
+#### Stop ColdFusion 2025 Server
+
+Run Shell Script:
+
+    cd /Applications/ColdFusion2025/cfusion/bin && ./coldfusion stop
+
+Configuration:
+
+- Shell: zsh
 - Run as Administrator: Enabled
 
 ## Application Dependency
@@ -31,9 +61,15 @@ Configuration:
 
     Start ColdFusion 2023 Server
     Stop ColdFusion 2023 Server
+    Start ColdFusion 2025 Server
+    Stop ColdFusion 2025 Server
 
 The shortcut names therefore form part of the application's runtime
 configuration and should not be changed without updating the Swift service.
+
+Exported copies of the required shortcuts are stored in this directory
+for installation on another Mac or recovery of the local Shortcuts
+configuration.
 
 ## macOS Authorization
 

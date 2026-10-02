@@ -14,7 +14,7 @@ final class ColdFusionService {
         case .cf2023:
             try await runShortcut(named: "Start ColdFusion 2023 Server")
         case .cf2025:
-            try await runScript(at: runtime.startScript)
+            try await runShortcut(named: "Start ColdFusion 2025 Server")
         case .unknown:
             break
         }
@@ -25,7 +25,7 @@ final class ColdFusionService {
         case .cf2023:
             try await runShortcut(named: "Stop ColdFusion 2023 Server")
         case .cf2025:
-            try await runScript(at: runtime.stopScript)
+            try await runShortcut(named: "Stop ColdFusion 2025 Server")
         case .unknown:
             break
         }
@@ -45,7 +45,7 @@ final class ColdFusionService {
             break
         }
         try await start(runtime)
-        return await getStatus()
+        return await waitUntilReady()
     }
     //Helper method to detect running ColdFusion version...
     func detectRunningVersion() -> ColdFusionVersion {
@@ -62,10 +62,10 @@ final class ColdFusionService {
             guard let output = String(data: data, encoding: .utf8) else {
                 return .unknown
             }
-            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2023/") {
+            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2023") {
                 return .cf2023
             }
-            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2025/") {
+            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2025") {
                 return .cf2025
             }
             return .unknown
@@ -141,5 +141,19 @@ final class ColdFusionService {
                 )
             }
         }.value
+    }
+    
+    // Wait for ColdFusion to finish bootstrapping...
+    private func waitUntilReady(timeout: Duration = .seconds(30), pollInterval: Duration = .seconds(1)) async -> ColdFusionStatus {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while clock.now < deadline {
+            let status = await getStatus()
+            if status.state == .ready {
+                return status
+            }
+            try? await Task.sleep(for: pollInterval)
+        }
+        return await getStatus()
     }
 }
