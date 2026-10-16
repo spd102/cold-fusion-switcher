@@ -8,6 +8,7 @@
 import Foundation
 
 final class ColdFusionService {
+    
     //Helper method to start ColdFusion
     func start(_ runtime: ColdFusionRuntime) async throws {
         switch runtime.version {
@@ -16,9 +17,11 @@ final class ColdFusionService {
         case .cf2025:
             try await runShortcut(named: "Start ColdFusion 2025 Server")
         case .unknown:
-            break
+            return
         }
+        _ = await waitUntilReady()
     }
+    
     //Helper method to stop ColdFusion
     func stop(_ runtime: ColdFusionRuntime) async throws {
         switch runtime.version {
@@ -27,9 +30,16 @@ final class ColdFusionService {
         case .cf2025:
             try await runShortcut(named: "Stop ColdFusion 2025 Server")
         case .unknown:
-            break
+            return
+        }
+        guard await waitUntilStopped() else {
+            throw ColdFusionServiceError.scriptFailed(
+                path: runtime.stopScript,
+                output: "Timed out waiting for ColdFusion to stop."
+            )
         }
     }
+    
     //Helper method to switch ColdFusion versions
     func switchTo(_ runtime: ColdFusionRuntime) async throws -> ColdFusionStatus {
         let currentVersion = detectRunningVersion()
@@ -44,9 +54,11 @@ final class ColdFusionService {
         case .unknown:
             break
         }
+        //Start the requested runtime.
         try await start(runtime)
-        return await waitUntilReady()
+        return await getStatus()
     }
+    
     //Helper method to detect running ColdFusion version...
     func detectRunningVersion() -> ColdFusionVersion {
         let process = Process()
@@ -74,6 +86,7 @@ final class ColdFusionService {
             return .unknown
         }
     }
+    
     //Helper method to check health of ColdFusion
     func checkHealth() async -> (state: ColdFusionState, httpStatusCode: Int?) {
         guard let url = URL(string: "http://localhost:8500/") else {
@@ -96,6 +109,7 @@ final class ColdFusionService {
             return (.stopped, nil)
         }
     }
+    
     //Helper method to get ColdFusion's status
     func getStatus() async -> ColdFusionStatus {
         let version = detectRunningVersion()
@@ -106,6 +120,7 @@ final class ColdFusionService {
             httpStatusCode: health.httpStatusCode
         )
     }
+    
     //Helper Method to run macOS shortcuts...
     private func runShortcut(named name: String) async throws {
         try await Task.detached {
@@ -124,6 +139,7 @@ final class ColdFusionService {
             }
         }.value
     }
+    
     //Helper method to run CLI scripts
     private func runScript(at path: String) async throws {
         try await Task.detached {
@@ -143,7 +159,7 @@ final class ColdFusionService {
         }.value
     }
     
-    // Wait for ColdFusion to finish bootstrapping...
+    //Wait for ColdFusion to finish bootstrapping...
     private func waitUntilReady(timeout: Duration = .seconds(30), pollInterval: Duration = .seconds(1)) async -> ColdFusionStatus {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
@@ -155,5 +171,21 @@ final class ColdFusionService {
             try? await Task.sleep(for: pollInterval)
         }
         return await getStatus()
+    }
+    
+    //Wait for the ColdFusion process to terminate...
+    private func waitUntilStopped(
+        timeout: Duration = .seconds(30),
+        pollInterval: Duration = .seconds(1)
+    ) async -> Bool {
+        let clock = ContinuousClock()
+        let deadline = clock.now.advanced(by: timeout)
+        while clock.now < deadline {
+            if detectRunningVersion() == .unknown {
+                return true
+            }
+            try? await Task.sleep(for: pollInterval)
+        }
+        return detectRunningVersion() == .unknown
     }
 }

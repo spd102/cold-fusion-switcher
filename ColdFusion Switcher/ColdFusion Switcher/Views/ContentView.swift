@@ -2,16 +2,19 @@ import SwiftUI
 
 struct ContentView: View {
     
+    //MARK: - Just regular ass variables!
     private let coldFusionService = ColdFusionService()
-    
+    //MARK: - State Variables...
     @State private var status = ColdFusionStatus(
         version: .unknown,
         state: .stopped,
         httpStatusCode: nil
     )
+    @State private var isBusy = false
+    @State private var operationMessage = ""
     
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 16) {
             Image(systemName: "server.rack")
                 .font(.system(size: 48))
             Text("ColdFusion Switcher")
@@ -27,12 +30,22 @@ struct ContentView: View {
                     Text("HTTP \(httpStatusCode)")
                 }
             }
+            ZStack {
+                if isBusy {
+                    ProgressView(operationMessage)
+                        .progressViewStyle(.circular)
+                }
+            }
+            .frame(height: 65)
             Button("Refresh Status") {
                 refreshStatus()
             }
             if status.version == .unknown {
                 Button("Start ColdFusion 2023") {
-                    Task {
+                    Task { @MainActor in
+                        operationMessage = "Starting ColdFusion 2023..."
+                        isBusy = true
+                        defer { isBusy = false }
                         do {
                             try await coldFusionService.start(.cf2023)
                             await loadStatus()
@@ -42,7 +55,11 @@ struct ContentView: View {
                     }
                 }
                 Button("Start ColdFusion 2025") {
-                    Task {
+                    Task { @MainActor in
+                        guard !isBusy else { return }
+                        operationMessage = "Starting ColdFusion 2025..."
+                        isBusy = true
+                        defer { isBusy = false }
                         do {
                             try await coldFusionService.start(.cf2025)
                             await loadStatus()
@@ -55,7 +72,11 @@ struct ContentView: View {
             if status.version == .cf2023 || status.version == .cf2025 {
                 let targetRuntime: ColdFusionRuntime = status.version == .cf2023 ? .cf2025 : .cf2023
                 Button("Switch to \(targetRuntime.version.rawValue)") {
-                    Task {
+                    Task { @MainActor in
+                        guard !isBusy else { return }
+                        operationMessage = "Switching to \(targetRuntime.version.rawValue)..."
+                        isBusy = true
+                        defer { isBusy = false }
                         do {
                             status = try await coldFusionService.switchTo(targetRuntime)
                         } catch {
@@ -66,7 +87,11 @@ struct ContentView: View {
             }
             if status.version == .cf2023 || status.version == .cf2025 {
                 Button("Stop \(status.version.rawValue)") {
-                    Task {
+                    Task { @MainActor in
+                        guard !isBusy else { return }
+                        operationMessage = "Stopping \(status.version.rawValue)..."
+                        isBusy = true
+                        defer { isBusy = false }
                         do {
                             let runtime: ColdFusionRuntime = status.version == .cf2023 ? .cf2023 : .cf2025
                             try await coldFusionService.stop(runtime)
@@ -78,8 +103,9 @@ struct ContentView: View {
                 }
             }
         }
+        .disabled(isBusy)
         .padding(40)
-        .frame(minWidth: 500, minHeight: 350)
+        .frame(minWidth: 500, minHeight: 450)
         .task {
             await loadStatus()
         }
