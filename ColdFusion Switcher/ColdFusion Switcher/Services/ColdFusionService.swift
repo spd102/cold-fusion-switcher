@@ -19,7 +19,14 @@ final class ColdFusionService {
         case .unknown:
             return
         }
-        _ = await waitUntilReady()
+        let finalStatus = await waitUntilReady()
+        guard finalStatus.state == .ready,
+              finalStatus.version == runtime.version else {
+            throw ColdFusionServiceError.scriptFailed(
+                path: "Start \(runtime.version.rawValue)",
+                output: "ColdFusion did not become ready within 30 seconds."
+            )
+        }
     }
     
     //Helper method to stop ColdFusion

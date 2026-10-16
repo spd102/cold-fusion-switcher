@@ -26,8 +26,20 @@ struct ColdFusionStatus {
     let httpStatusCode: Int?
 }
 
-enum ColdFusionServiceError: Error {
+enum ColdFusionServiceError: LocalizedError {
     case scriptFailed(path: String, output: String)
+    var errorDescription: String? {
+        switch self {
+        case .scriptFailed(let path, let output):
+            return """
+            ColdFusion could not complete the requested operation.
+
+            Operation: \(path)
+
+            Details: \(output)
+            """
+        }
+    }
 }
 
 struct ColdFusionRuntime {
