@@ -12,6 +12,7 @@ struct ContentView: View {
     )
     @State private var isBusy = false
     @State private var operationMessage = ""
+    @State private var errorMessage: String?
     
     var body: some View {
         VStack(spacing: 16) {
@@ -50,7 +51,7 @@ struct ContentView: View {
                             try await coldFusionService.start(.cf2023)
                             await loadStatus()
                         } catch {
-                            print("Failed to start ColdFusion 2023: \(error)")
+                            errorMessage = error.localizedDescription
                         }
                     }
                 }
@@ -64,7 +65,7 @@ struct ContentView: View {
                             try await coldFusionService.start(.cf2025)
                             await loadStatus()
                         } catch {
-                            print("Failed to start ColdFusion 2025: \(error)")
+                            errorMessage = error.localizedDescription
                         }
                     }
                 }
@@ -80,7 +81,7 @@ struct ContentView: View {
                         do {
                             status = try await coldFusionService.switchTo(targetRuntime)
                         } catch {
-                            print("Failed to switch to \(targetRuntime.version.rawValue): \(error)")
+                            errorMessage = error.localizedDescription
                         }
                     }
                 }
@@ -97,7 +98,7 @@ struct ContentView: View {
                             try await coldFusionService.stop(runtime)
                             await loadStatus()
                         } catch {
-                            print("Failed to stop \(status.version.rawValue): \(error)")
+                            errorMessage = error.localizedDescription
                         }
                     }
                 }
@@ -108,6 +109,19 @@ struct ContentView: View {
         .frame(minWidth: 500, minHeight: 450)
         .task {
             await loadStatus()
+        }
+        .alert(
+            "ColdFusion Operation Failed",
+            isPresented: Binding(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {
+                errorMessage = nil
+            }
+        } message: {
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
     
