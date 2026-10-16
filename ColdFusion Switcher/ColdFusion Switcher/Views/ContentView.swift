@@ -30,6 +30,25 @@ struct ContentView: View {
                 if let httpStatusCode = status.httpStatusCode {
                     Text("HTTP \(httpStatusCode)")
                 }
+                if status.version == .conflict {
+                    VStack(spacing: 8) {
+                        Label(
+                            "Multiple ColdFusion runtimes detected",
+                            systemImage: "exclamationmark.triangle.fill"
+                        )
+                        .font(.headline)
+                        .foregroundStyle(.orange)
+                        Text(
+                            "ColdFusion 2023 and 2025 are both running. " +
+                            "Stop the conflicting runtimes manually, " +
+                            "then refresh the status."
+                        )
+                        .font(.subheadline)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                    }
+                    .padding(.top, 8)
+                }
             }
             ZStack {
                 if isBusy {
@@ -44,6 +63,7 @@ struct ContentView: View {
             if status.version == .unknown {
                 Button("Start ColdFusion 2023") {
                     Task { @MainActor in
+                        guard !isBusy else { return }
                         operationMessage = "Starting ColdFusion 2023..."
                         isBusy = true
                         defer { isBusy = false }

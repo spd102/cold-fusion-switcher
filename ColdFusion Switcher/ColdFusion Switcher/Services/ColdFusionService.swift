@@ -11,12 +11,27 @@ final class ColdFusionService {
     
     //Helper method to start ColdFusion
     func start(_ runtime: ColdFusionRuntime) async throws {
+        //Prevent startup when another runtime is already active.
+        let currentVersion = detectRunningVersion()
+        guard currentVersion == .unknown else {
+            throw ColdFusionServiceError.scriptFailed(
+                path: "Start \(runtime.version.rawValue)",
+                output: """
+                ColdFusion startup was blocked.
+
+                Detected runtime: \(currentVersion.rawValue)
+
+                Stop the existing ColdFusion runtime before
+                starting another instance.
+                """
+            )
+        }
         switch runtime.version {
         case .cf2023:
             try await runShortcut(named: "Start ColdFusion 2023 Server")
         case .cf2025:
             try await runShortcut(named: "Start ColdFusion 2025 Server")
-        case .unknown:
+        case .unknown, .conflict:
             return
         }
         let finalStatus = await waitUntilReady()
@@ -36,7 +51,7 @@ final class ColdFusionService {
             try await runShortcut(named: "Stop ColdFusion 2023 Server")
         case .cf2025:
             try await runShortcut(named: "Stop ColdFusion 2025 Server")
-        case .unknown:
+        case .unknown, .conflict:
             return
         }
         guard await waitUntilStopped() else {
@@ -50,6 +65,18 @@ final class ColdFusionService {
     //Helper method to switch ColdFusion versions
     func switchTo(_ runtime: ColdFusionRuntime) async throws -> ColdFusionStatus {
         let currentVersion = detectRunningVersion()
+        //Refuse to switch when multiple runtimes are detected.
+        guard currentVersion != .conflict else {
+            throw ColdFusionServiceError.scriptFailed(
+                path: "Switch ColdFusion Runtime",
+                output: """
+                Multiple ColdFusion runtimes are currently running.
+
+                Stop the conflicting runtimes manually before attempting
+                another switch.
+                """
+            )
+        }
         if currentVersion == runtime.version {
             return await getStatus()
         }
@@ -58,7 +85,7 @@ final class ColdFusionService {
             try await stop(.cf2023)
         case .cf2025:
             try await stop(.cf2025)
-        case .unknown:
+        case .unknown, .conflict:
             break
         }
         //Start the requested runtime.
@@ -82,17 +109,29 @@ final class ColdFusionService {
                 return .unknown
             }
             let processLines = output.split(separator: "\n")
+            var found2023 = false
+            var found2025 = false
             for line in processLines {
                 let command = String(line)
                 guard command.contains("java"), command.contains("-Dcoldfusion.home=") else {
                     continue
                 }
                 if command.contains("-Dcoldfusion.home=/Applications/ColdFusion2023") {
-                    return .cf2023
+                    found2023 = true
                 }
                 if command.contains("-Dcoldfusion.home=/Applications/ColdFusion2025") {
-                    return .cf2025
+                    found2025 = true
                 }
+            }
+            //Both runtimes detected — report a conflict.
+            if found2023 && found2025 {
+                return .conflict
+            }
+            if found2023 {
+                return .cf2023
+            }
+            if found2025 {
+                return .cf2025
             }
             return .unknown
         } catch {

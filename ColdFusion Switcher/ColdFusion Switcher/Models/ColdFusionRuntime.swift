@@ -10,6 +10,7 @@ import Foundation
 enum ColdFusionVersion: String, Equatable {
     case cf2023 = "ColdFusion 2023"
     case cf2025 = "ColdFusion 2025"
+    case conflict = "Multiple ColdFusion Runtimes"
     case unknown = "Unknown"
 }
 
