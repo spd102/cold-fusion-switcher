@@ -81,11 +81,18 @@ final class ColdFusionService {
             guard let output = String(data: data, encoding: .utf8) else {
                 return .unknown
             }
-            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2023") {
-                return .cf2023
-            }
-            if output.contains("-Dcoldfusion.home=/Applications/ColdFusion2025") {
-                return .cf2025
+            let processLines = output.split(separator: "\n")
+            for line in processLines {
+                let command = String(line)
+                guard command.contains("java"), command.contains("-Dcoldfusion.home=") else {
+                    continue
+                }
+                if command.contains("-Dcoldfusion.home=/Applications/ColdFusion2023") {
+                    return .cf2023
+                }
+                if command.contains("-Dcoldfusion.home=/Applications/ColdFusion2025") {
+                    return .cf2025
+                }
             }
             return .unknown
         } catch {
