@@ -71,6 +71,7 @@ struct ContentView: View {
                             try await coldFusionService.start(.cf2023)
                             await loadStatus()
                         } catch {
+                            await loadStatus()
                             errorMessage = error.localizedDescription
                         }
                     }
@@ -85,6 +86,7 @@ struct ContentView: View {
                             try await coldFusionService.start(.cf2025)
                             await loadStatus()
                         } catch {
+                            await loadStatus()
                             errorMessage = error.localizedDescription
                         }
                     }
@@ -101,6 +103,7 @@ struct ContentView: View {
                         do {
                             status = try await coldFusionService.switchTo(targetRuntime)
                         } catch {
+                            await loadStatus()
                             errorMessage = error.localizedDescription
                         }
                     }
@@ -118,6 +121,7 @@ struct ContentView: View {
                             try await coldFusionService.stop(runtime)
                             await loadStatus()
                         } catch {
+                            await loadStatus()
                             errorMessage = error.localizedDescription
                         }
                     }
