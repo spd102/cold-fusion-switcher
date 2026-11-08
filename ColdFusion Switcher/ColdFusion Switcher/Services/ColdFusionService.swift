@@ -34,7 +34,7 @@ final class ColdFusionService {
         case .unknown, .conflict:
             return
         }
-        let finalStatus = await waitUntilReady()
+        let finalStatus = await waitUntilReady(expectedVersion: runtime.version)
         guard finalStatus.state == .ready,
               finalStatus.version == runtime.version else {
             throw ColdFusionServiceError.scriptFailed(
@@ -212,13 +212,13 @@ final class ColdFusionService {
         }.value
     }
     
-    //Wait for ColdFusion to finish bootstrapping...
-    private func waitUntilReady(timeout: Duration = .seconds(30), pollInterval: Duration = .seconds(1)) async -> ColdFusionStatus {
+    //Wait for the requested ColdFusion runtime to finish bootstrapping...
+    private func waitUntilReady(expectedVersion: ColdFusionVersion, timeout: Duration = .seconds(30), pollInterval: Duration = .seconds(1)) async -> ColdFusionStatus {
         let clock = ContinuousClock()
         let deadline = clock.now.advanced(by: timeout)
         while clock.now < deadline {
             let status = await getStatus()
-            if status.state == .ready {
+            if status.version == expectedVersion && status.state == .ready {
                 return status
             }
             try? await Task.sleep(for: pollInterval)
