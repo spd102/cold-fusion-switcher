@@ -102,4 +102,18 @@ Release packages are distributed through GitHub Releases rather than committed t
 
 ---
 
+## License
+
+ColdFusion Switcher is released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Sean Dyer.
+
+## Disclaimer
+
+ColdFusion Switcher is an independently developed utility and is not affiliated with, endorsed by, or sponsored by Adobe or Apple.
+
+Adobe ColdFusion and macOS are separate products and remain subject to their respective licensing terms.
+
+---
+
 Built for local Adobe ColdFusion development on macOS.
